@@ -6,7 +6,9 @@ Joint positions are tuned for 2MScaleModel.fbx (height 1.97 m, facing -Y).
 import bpy, json, sys, math
 from mathutils import Vector, Matrix
 
-FBX, MOTION, OUT = sys.argv[sys.argv.index("--") + 1:][:3]
+ARGS = sys.argv[sys.argv.index("--") + 1:]
+FBX, MOTION, OUT = ARGS[:3]
+VIDEO = ARGS[3] if len(ARGS) > 3 else None
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=FBX)
 scene = bpy.context.scene
@@ -207,4 +209,10 @@ r.ffmpeg.format, r.ffmpeg.codec = "MPEG4", "H264"
 scene["mocap_lite_avatar"] = "2MScaleModel FBX auto-rigged and retargeted from MediaPipe Pose"
 scene["mocap_lite_source_fbx"] = FBX
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
+if VIDEO:
+    video_path = str(VIDEO)
+    scene.render.filepath = video_path.rsplit(".", 1)[0]
+    scene.render.use_file_extension = True
+    bpy.ops.render.render(animation=True)
+    print("RIG video:", VIDEO)
 print("RIG frames:", n)
