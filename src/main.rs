@@ -16,6 +16,17 @@ enum Commands {
     DownloadAvatar { #[arg(short, long, default_value = "assets/CesiumMan.glb")] output: PathBuf },
     Process { #[arg(short, long)] input: PathBuf, #[arg(short, long, default_value = "output/pose-demo.mp4")] output: PathBuf },
     Render3d { #[arg(short, long)] input: PathBuf, #[arg(short, long, default_value = "output/skeleton-3d.mp4")] output: PathBuf },
+    Avatar3d {
+        #[arg(short, long)] input: PathBuf,
+        #[arg(short, long, default_value = "output/avatar-3d.mp4")] output: PathBuf,
+        #[arg(long)] blender: Option<PathBuf>,
+        #[arg(long)] blend: Option<PathBuf>,
+        #[arg(long, default_value_t = 1280)] width: u32,
+        #[arg(long, default_value_t = 720)] height: u32,
+        #[arg(long, default_value_t = 30)] fps: u32,
+        #[arg(long, default_value_t = 8)] samples: u32,
+        #[arg(long, default_value_t = false)] no_audio: bool,
+    },
 }
 
 fn main() -> Result<()> {
@@ -25,6 +36,7 @@ fn main() -> Result<()> {
         Commands::DownloadAvatar { output } => download_avatar(&output),
         Commands::Process { input, output } => process(&input, &output),
         Commands::Render3d { input, output } => render3d(&input, &output),
+        Commands::Avatar3d { input, output, blender, blend, width, height, fps, samples, no_audio } => avatar3d(&input, &output, blender.as_deref(), blend.as_deref(), width, height, fps, samples, no_audio),
     }
 }
 
@@ -72,5 +84,28 @@ fn render3d(input: &Path, output: &Path) -> Result<()> {
         .status().context("failed to start 3D CPU backend")?;
     anyhow::ensure!(status.success(), "3D renderer failed");
     println!("Created {}", output.display());
+    Ok(())
+}
+
+fn avatar3d(input: &Path, output: &Path, blender: Option<&Path>, blend: Option<&Path>, width: u32, height: u32, fps: u32, samples: u32, no_audio: bool) -> Result<()> {
+    anyhow::ensure!(input.exists(), "input video does not exist: {}", input.display());
+    if let Some(parent) = output.parent() { fs::create_dir_all(parent)?; }
+    let script = PathBuf::from("tools/video_to_avatar.py");
+    anyhow::ensure!(script.exists(), "run this command from the repository root");
+    let python = if cfg!(windows) { "python" } else { "python3" };
+    let mut command = Command::new(python);
+    command.arg(&script)
+        .arg("--input").arg(input)
+        .arg("--output").arg(output)
+        .arg("--width").arg(width.to_string())
+        .arg("--height").arg(height.to_string())
+        .arg("--fps").arg(fps.to_string())
+        .arg("--samples").arg(samples.to_string());
+    if let Some(blender) = blender { command.arg("--blender").arg(blender); }
+    if let Some(blend) = blend { command.arg("--blend").arg(blend); }
+    if no_audio { command.arg("--no-audio"); }
+    let status = command.status().context("failed to start 3D avatar pipeline")?;
+    anyhow::ensure!(status.success(), "3D avatar pipeline failed");
+    println!("Created 3D avatar video {} and editable Blender scene", output.display());
     Ok(())
 }

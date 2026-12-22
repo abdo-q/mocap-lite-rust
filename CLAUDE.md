@@ -12,12 +12,13 @@ mocap-lite is a small CPU-first motion-capture prototype. It is not the full RGB
 4. Download the open Khronos glTF sample with `cargo run -- download-avatar`.
 5. Process a user-provided video with `cargo run -- process --input video.mp4 --output output/result.mp4`.
 6. To create a standalone animated 3D skeleton video, run `cargo run -- render3d --input video.mp4 --output output/skeleton-3d.mp4`.
-7. To verify the actual GLB avatar renders, use Godot with Xvfb: `xvfb-run -a -s '-screen 0 1152x648x24' godot --path godot --write-movie output/avatar-demo.avi --quit-after 120`.
+7. To create a standalone animated 3D humanoid video and an editable Blender project, install Blender 3.6+ and run `cargo run -- avatar3d --input video.mp4 --output output/avatar-3d.mp4`. Use a short input and `--width 640 --height 360` for a first render test.
+8. To verify the actual sample GLB avatar renders, use Godot with Xvfb: `xvfb-run -a -s '-screen 0 1152x648x24' godot --path godot --write-movie output/avatar-demo.avi --quit-after 120`.
 
 ## Blender Scene Director
 
 For Blender scene editing, read `blender/README.md` and `blender/CLAUDE.md`. The add-on works on an already animated 3D mesh/armature in Blender, creates editable stage objects, and fits or follows the actor with a camera based on evaluated 3D bounds. Package it with `python3 tools/package_blender_addon.py`; validate with `python3 -m py_compile blender/mocap_blender_director/__init__.py tools/package_blender_addon.py` and parse `blender/scene_config.json` before delivery.
 
-Do not claim universal humanoid retargeting or photorealistic video-to-mesh capture: the current MediaPipe pipeline renders pose landmarks/skeleton, while the CesiumMan sample uses its bundled animation. A full-body/face/finger capture needs a compatible capture model and compatible rig. If Blender is available, test on a copy of a scene and inspect start/middle/end frames. Save new `.blend` files under `output/`; never overwrite the user's original project.
+`avatar3d` builds and animates a stylized procedural humanoid from sparse MediaPipe Pose landmarks; it does not recover a person's likeness/clothing/expression or retarget arbitrary rigs. Do not claim photorealistic video-to-mesh capture or real articulated finger tracking. The CesiumMan sample uses its own bundled animation. If Blender is available, test on a short video, inspect the rendered MP4, and open the saved `.blend`; save new projects under `output/` and never overwrite the user's original project.
 
 Never delete user videos, models, projects, or output files. Do not put secrets in source files. The avatar URL must remain an open sample asset and its license must be checked before redistribution.

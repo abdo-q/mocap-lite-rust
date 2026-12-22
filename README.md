@@ -1,8 +1,8 @@
 # mocap-lite
 
-A lightweight, CPU-first motion-capture prototype written in Rust, with a Blender scene/camera companion. The Rust app processes video with MediaPipe Pose, draws a pose overlay, or renders an animated 3D landmark skeleton. The Blender add-on creates an editable studio around an **already animated 3D actor** and automatically fits/follows that actor with an ordinary editable Blender camera.
+A lightweight, CPU-first motion-capture prototype written in Rust, with a Blender scene/camera companion. The Rust app processes video with MediaPipe Pose, draws a pose overlay, renders an animated 3D landmark skeleton, or builds a **stylized 3D humanoid made of editable mesh parts** animated from the detected body motion. Blender can then render a standalone MP4 and save the scene for editing.
 
-This is an MVP—not a replacement for the full RGBMoCap application. It does **not** yet retarget the detected pose onto an arbitrary photorealistic humanoid, nor does the Blender add-on infer original camera calibration from RGB video. For full body-mesh capture and source-camera tracking, use a compatible capture/export workflow such as the original [RGBMoCap project](https://github.com/toyxyz/toyxyz_RGBMoCap), then open its animated Blender/FBX output.
+This is an MVP—not a replacement for the full RGBMoCap application. `avatar3d` generates a stylized procedural body; it does not reconstruct the person's identity, clothing, realistic face, or original camera calibration, and it does not retarget onto arbitrary imported rigs. Finger shapes are approximated from sparse Pose landmarks, not captured as articulated fingers. For full body-mesh capture and calibrated camera tracking, use a compatible capture/export workflow such as the original [RGBMoCap project](https://github.com/toyxyz/toyxyz_RGBMoCap), then open its animated Blender/FBX output.
 
 ## Quick start
 
@@ -13,7 +13,20 @@ cargo run -- check
 cargo run -- download-avatar
 cargo run -- process --input /path/to/video.mp4 --output output/result.mp4
 cargo run -- render3d --input /path/to/video.mp4 --output output/skeleton-3d.mp4
+cargo run -- avatar3d --input /path/to/video.mp4 --output output/avatar-3d.mp4
 ```
+
+## Generate a standalone 3D humanoid video
+
+Install Blender 3.6+ and make its executable available on `PATH` (or set `BLENDER_BIN`). Then run:
+
+```bash
+cargo run -- avatar3d --input /path/to/video.mp4 --output output/avatar-3d.mp4
+# Optional: specify a Blender executable or save the editable project elsewhere
+cargo run -- avatar3d --input video.mp4 --output output/avatar-3d.mp4 --blender /path/to/blender --blend output/avatar-3d.blend
+```
+
+The command extracts MediaPipe Pose landmarks, builds a stylized humanoid from separate animated 3D meshes, creates an editable Blender studio/camera scene, and renders an MP4. It also copies source audio when FFmpeg is available; use `--no-audio` to omit it. The generated `.blend` is saved beside the requested video by default. The model is a procedural approximation—not photorealistic reconstruction or a copy of the person in the input—and its hand details are approximate. Keep the person visible head-to-toe in a well-lit video for best tracking. See [`blender/README.md`](blender/README.md) for details.
 
 ## Blender: editable scene + automatic camera
 
@@ -27,7 +40,7 @@ python3 tools/package_blender_addon.py
 
 Install `dist/mocap_blender_director.zip` in Blender via **Edit > Preferences > Add-ons > Install from Disk…**, enable it, select the animated actor, open the 3D View sidebar with `N`, then use **MoCap > Build editable scene + auto camera**. See [`blender/README.md`](blender/README.md) for the full workflow and limits. Claude or another coding agent can adjust `blender/scene_config.json`, the add-on, and scene assets.
 
-The camera follows geometry already present in the Blender scene. An MP4, 2D overlay, or standalone skeleton-render video does not itself provide a rigged character. When the source project has a calibrated animated camera, preserve it and choose which camera to render from.
+The add-on camera follows actual 3D geometry in the Blender scene, including the generated procedural avatar. A source MP4 does not itself provide a rigged character; `avatar3d` builds a stylized mesh representation from detected landmarks. When the source project has a calibrated animated camera, preserve it and choose which camera to render from.
 
 The repository also includes a Godot viewer for the actual CesiumMan 3D mesh. On a Linux server with Xvfb, render a short model demo with:
 
@@ -37,7 +50,7 @@ xvfb-run -a -s '-screen 0 1152x648x24' godot --path godot --write-movie output/a
 
 This displays the actual GLB mesh with its bundled animation. It is a sample animation, not a retarget of the input video; `render3d` currently renders the tracked skeleton separately.
 
-Windows PowerShell uses the same Cargo commands after installing Rust, Python, and FFmpeg. The app does not require Blender or an NVIDIA GPU for the CPU MVP.
+Windows PowerShell uses the same Cargo commands after installing Rust, Python, Blender 3.6+, and FFmpeg. The CPU-only overlay and skeleton commands do not require Blender or an NVIDIA GPU; `avatar3d` requires Blender for scene creation and rendering.
 
 ## License and assets
 

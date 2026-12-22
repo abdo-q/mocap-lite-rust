@@ -236,6 +236,9 @@ def _create_camera(scene, collection, props, objects):
 
 def _setup_scene(context, props):
     scene = context.scene
+    actor_objects = _actor_objects(context)
+    if not actor_objects:
+        raise RuntimeError("Select or import an animated 3D mesh/armature before building the camera.")
     collection = _get_collection(scene)
     _clear_generated(collection)
     _setup_world(scene, props.world_color)
@@ -260,9 +263,6 @@ def _setup_scene(context, props):
     scene["mocap_director_version"] = "1.0.0"
     scene["mocap_editable_scene"] = True
 
-    actor_objects = _actor_objects(context)
-    if not actor_objects:
-        raise RuntimeError("Select or import an animated 3D mesh/armature before building the camera. Studio objects were created; no actor was found.")
     camera = _create_camera(scene, collection, props, actor_objects)
     return camera
 

@@ -4,15 +4,15 @@ Read the root `CLAUDE.md`, this guide, and `blender/README.md` before editing.
 
 ## Purpose
 
-This folder adds an installable Blender companion for scene dressing and camera framing of an already animated 3D mesh/armature. It does not claim automatic retargeting of MediaPipe landmarks onto arbitrary human rigs. The current Rust/MediaPipe pipeline outputs pose overlays or an animated 3D skeleton render; the bundled CesiumMan sample has its own demo animation.
+This folder includes an installable Blender scene/camera companion and `build_animated_avatar.py`, which creates a stylized procedural humanoid from sparse MediaPipe Pose landmarks. It does not retarget onto arbitrary imported rigs, recover identity/clothing/expressions, or capture true articulated finger motion. The bundled CesiumMan sample has its own demo animation and is not used by `avatar3d`.
 
 ## Safe edit loop
 
 1. Inspect the current git status and preserve user changes.
 2. Read `blender/scene_config.json` and change only settings requested by the user.
 3. Use `python3 tools/package_blender_addon.py` to package the add-on after changes.
-4. Run `python3 -m py_compile blender/mocap_blender_director/__init__.py tools/package_blender_addon.py` and parse the JSON with Python.
-5. If Blender is installed, run the add-on in a temporary copy of a test `.blend`; never overwrite the user's source project. Verify the generated camera, target, floor, lights, render dimensions, and playback at the first/middle/last frames.
+4. Run `python3 -m py_compile scripts/export_pose_json.py tools/video_to_avatar.py blender/build_animated_avatar.py blender/mocap_blender_director/__init__.py tools/package_blender_addon.py` and parse the JSON with Python.
+5. If Blender is installed, test `avatar3d` on a short video, inspect the MP4 and saved `.blend`, and verify the generated camera, floor, lights, and playback at start/middle/end. Never overwrite the user's source project.
 6. Save all generated `.blend` and render files under `output/` with new names. Do not commit user footage, licensed model weights, or generated private motion data.
 7. Update the root README and `blender/README.md` when behavior changes.
 
@@ -27,4 +27,4 @@ This folder adds an installable Blender companion for scene dressing and camera 
 
 ## Avoid overclaiming
 
-Never say that the app produces a photorealistic human, finger/face capture, or universal rig retargeting unless that code is implemented and tested. For accurate full-body video-to-3D capture, use an appropriate model/exporter (for example the original RGBMoCap workflows) and pass its actual animated Blender scene/FBX into the Scene Director.
+Never say that `avatar3d` produces a photorealistic human, captures expressions, tracks articulated fingers, or retargets arbitrary rigs. It creates a stylized procedural mesh character animated from Pose landmarks. For accurate full-body video-to-3D capture, use an appropriate model/exporter (for example the original RGBMoCap workflows) and pass its actual animated Blender scene/FBX into the Scene Director.
