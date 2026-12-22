@@ -53,6 +53,9 @@ enum Commands {
         samples: u32,
         #[arg(long, default_value_t = false)]
         no_audio: bool,
+        /// Human model to animate (default: assets/low-poly-male.glb), or "procedural"
+        #[arg(long)]
+        model: Option<PathBuf>,
     },
     RetargetFbx {
         #[arg(short, long)]
@@ -85,6 +88,7 @@ fn main() -> Result<()> {
             fps,
             samples,
             no_audio,
+            model,
         } => avatar3d(
             &input,
             &output,
@@ -95,6 +99,7 @@ fn main() -> Result<()> {
             fps,
             samples,
             no_audio,
+            model.as_deref(),
         ),
         Commands::RetargetFbx {
             input,
@@ -246,6 +251,7 @@ fn avatar3d(
     fps: u32,
     samples: u32,
     no_audio: bool,
+    model: Option<&Path>,
 ) -> Result<()> {
     anyhow::ensure!(
         input.exists(),
@@ -281,6 +287,9 @@ fn avatar3d(
     }
     if no_audio {
         command.arg("--no-audio");
+    }
+    if let Some(model) = model {
+        command.arg("--model").arg(model);
     }
     let status = command
         .status()

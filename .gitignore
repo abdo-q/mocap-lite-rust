@@ -1,6 +1,7 @@
 /target/
 /models/
 /assets/*.glb
+!/assets/low-poly-male.glb
 /output/
 *.mp4
 *.mov

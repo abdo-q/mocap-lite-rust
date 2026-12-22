@@ -74,3 +74,16 @@ cargo run -- retarget-fbx \
 ```
 
 On Windows PowerShell, use the same command with Windows paths. Blender 3.6+ is required; pass `--blender C:\\Path\\to\\blender.exe` when Blender is not on `PATH`. The supplied FBX is an unrigged A-pose mesh, so this path creates the armature and automatic weights before retargeting. Automatic weighting should be checked visually in Blender for any mesh-specific gaps.
+
+## Avatar model
+
+`avatar3d` now animates `assets/low-poly-male.glb` (CC BY 4.0, see [assets/CREDITS.md](assets/CREDITS.md)). The script rigs it at run time.
+
+```bash
+cargo run --release -- avatar3d --input video.mp4 --output output/avatar.mp4
+```
+
+- `--model assets/2MScaleModel.fbx` uses the other bundled model.
+- `--model procedural` uses the earlier built-in figure.
+- Waist-up footage is detected automatically: legs stay still and the camera frames the upper body.
+- Fingers and facial expressions are not tracked by these models.

@@ -21,6 +21,8 @@ def main() -> int:
     parser.add_argument("--samples", type=int, default=8)
     parser.add_argument("--no-audio", action="store_true", help="Do not copy source audio to the output")
     parser.add_argument("--keep-motion", action="store_true", help="Keep the intermediate motion JSON")
+    parser.add_argument("--model", default="assets/low-poly-male.glb", dest="avatar",
+                        help="Human model to animate, or 'procedural' for the built-in figure")
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parents[1]
@@ -53,10 +55,19 @@ def main() -> int:
             [sys.executable, str(exporter), "--input", str(source), "--output", str(motion), "--model", str(model), "--hand-model", str(hand_model)],
             cwd=root, check=True,
         )
-        builder = root / "blender" / "build_animated_avatar.py"
+        if args.avatar == "procedural":
+            builder = root / "blender" / "build_animated_avatar.py"
+            model_args = ["--repo", str(root)]
+        else:
+            avatar = Path(args.avatar).expanduser()
+            avatar = avatar.resolve() if avatar.is_file() else root / args.avatar
+            if not avatar.is_file():
+                raise RuntimeError(f"Avatar model not found: {args.avatar}")
+            builder = root / "blender" / "retarget_model.py"
+            model_args = ["--model", str(avatar)]
         subprocess.run(
-            [blender, "-b", "--python", str(builder), "--", "--motion", str(motion), "--video", str(silent_output),
-             "--blend", str(blend), "--repo", str(root), "--width", str(args.width), "--height", str(args.height),
+            [blender, "-b", "--python-exit-code", "1", "--python", str(builder), "--", "--motion", str(motion), "--video", str(silent_output),
+             "--blend", str(blend), *model_args, "--width", str(args.width), "--height", str(args.height),
              "--fps", str(args.fps), "--samples", str(args.samples)],
             cwd=root, check=True,
         )
