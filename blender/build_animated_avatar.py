@@ -137,14 +137,15 @@ def main():
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
 
-    skin = material("Avatar | warm skin", (0.72, 0.39, 0.25, 1.0))
-    shirt = material("Avatar | teal shirt", (0.035, 0.36, 0.42, 1.0))
-    pants = material("Avatar | deep navy trousers", (0.045, 0.075, 0.16, 1.0))
-    shoes = material("Avatar | charcoal shoes", (0.025, 0.032, 0.045, 1.0))
-    hair = material("Avatar | dark hair", (0.055, 0.035, 0.028, 1.0))
-    eye_white = material("Avatar | eye whites", (0.92, 0.88, 0.79, 1.0))
-    eye_dark = material("Avatar | eyes", (0.018, 0.02, 0.025, 1.0))
-    mouth_mat = material("Avatar | mouth", (0.22, 0.055, 0.045, 1.0))
+    # Neutral monochrome human palette: realistic silhouette without clothing colors.
+    skin = material("Avatar | neutral gray skin", (0.42, 0.44, 0.46, 1.0), roughness=0.78)
+    shirt = material("Avatar | neutral gray torso", (0.34, 0.36, 0.38, 1.0), roughness=0.86)
+    pants = material("Avatar | dark gray lower body", (0.24, 0.26, 0.28, 1.0), roughness=0.9)
+    shoes = material("Avatar | charcoal gray shoes", (0.11, 0.12, 0.14, 1.0), roughness=0.92)
+    hair = material("Avatar | graphite hair", (0.07, 0.08, 0.09, 1.0), roughness=0.95)
+    eye_white = material("Avatar | light gray eyes", (0.72, 0.74, 0.76, 1.0), roughness=0.65)
+    eye_dark = material("Avatar | near black eyes", (0.018, 0.02, 0.025, 1.0), roughness=0.5)
+    mouth_mat = material("Avatar | dark gray mouth", (0.12, 0.13, 0.14, 1.0), roughness=0.72)
 
     objects = {}
     def ball(name, mat, scale):
@@ -189,7 +190,7 @@ def main():
         if obj.animation_data and obj.animation_data.action:
             obj.animation_data_clear()
 
-    for frame_no, (points, original_index) in enumerate(frames, start=1):
+    for frame_no, (points, original_index, image_landmarks, hand_landmarks) in enumerate(frames, start=1):
         p = points
         hip = midpoint(p[23], p[24])
         shoulders = midpoint(p[11], p[12])
@@ -209,14 +210,29 @@ def main():
             arm_lower = objects[f"Avatar_Forearm_{side}"]
             place_link(arm_upper, p[shoulder], p[elbow], 0.075, 0.075, 0.04)
             place_link(arm_lower, p[elbow], p[wrist], 0.055, 0.055, 0.035)
-            tips = (17, 19, 21) if side == "L" else (18, 20, 22)
-            tip_points = [Vector(p[i]) for i in tips]
-            palm = Vector(p[wrist]).lerp(average(*tip_points), 0.48)
+            # Prefer the official 21-point Hand Landmarker output. It is image-space,
+            # so project the measured spread into a stable local 3D plane at the wrist.
+            hand = next((h for h in hand_landmarks if h.get("label", "").lower().startswith("left" if side == "L" else "right")), None)
+            if hand and len(hand.get("landmarks", [])) >= 21 and len(image_landmarks) >= 17:
+                lm = hand["landmarks"]
+                wrist_2d = lm[0]
+                arm_length = max((Vector(p[wrist]) - Vector(p[elbow])).length, 0.08)
+                spread = max(arm_length * 0.70, 0.075)
+                def hand_point(index):
+                    dx = float(lm[index]["x"]) - float(wrist_2d["x"])
+                    dy = float(lm[index]["y"]) - float(wrist_2d["y"])
+                    return Vector(p[wrist]) + Vector((dx * spread, 0.0, -dy * spread))
+                palm = hand_point(9)
+                finger_ends = {"Thumb": hand_point(4), "Index": hand_point(8), "Middle": hand_point(12), "Ring": hand_point(16), "Pinky": hand_point(20)}
+            else:
+                tips = (17, 19, 21) if side == "L" else (18, 20, 22)
+                tip_points = [Vector(p[i]) for i in tips]
+                palm = Vector(p[wrist]).lerp(average(*tip_points), 0.48)
+                pinky, index, thumb = tip_points[0], tip_points[1], tip_points[2]
+                middle = palm.lerp((pinky + index) * 0.5, 1.15)
+                ring = palm.lerp(pinky.lerp(index, 0.36), 1.12)
+                finger_ends = {"Thumb": thumb, "Index": index, "Middle": middle, "Ring": ring, "Pinky": pinky}
             place_ball(objects[f"Avatar_Palm_{side}"], palm, (0.045, 0.029, 0.055))
-            pinky, index, thumb = tip_points[0], tip_points[1], tip_points[2]
-            middle = palm.lerp((pinky + index) * 0.5, 1.15)
-            ring = palm.lerp(pinky.lerp(index, 0.36), 1.12)
-            finger_ends = {"Thumb": thumb, "Index": index, "Middle": middle, "Ring": ring, "Pinky": pinky}
             for finger_name, endpoint in finger_ends.items():
                 start = palm.lerp(endpoint, 0.22)
                 place_link(objects[f"Avatar_{finger_name}_{side}"], start, endpoint, 0.012 if finger_name != "Thumb" else 0.014, 0.012, 0.018)
@@ -286,7 +302,8 @@ def main():
     blend_path.parent.mkdir(parents=True, exist_ok=True)
     scene.render.filepath = str(video_path.with_suffix(""))
     scene.render.use_file_extension = True
-    scene["mocap_lite_avatar"] = "Procedural stylized humanoid, animated from MediaPipe pose landmarks"
+    scene["mocap_lite_avatar"] = "Neutral gray human silhouette, animated from MediaPipe Pose + optional Hand Landmarker"
+    scene["mocap_lite_hand_tracking"] = "Official 21-point Hand Landmarker when hand_landmarker.task is available; Pose fallback otherwise"
     scene["source_motion_json"] = str(Path(args.motion).resolve())
     bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
     print(f"Rendering {len(frames)} frames at {fps:.3f} fps (source {data.get('source_fps', fps):.3f}) to {video_path}", flush=True)

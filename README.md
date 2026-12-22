@@ -1,14 +1,14 @@
 # mocap-lite
 
-A lightweight, CPU-first motion-capture prototype written in Rust, with a Blender scene/camera companion. The Rust app processes video with MediaPipe Pose, draws a pose overlay, renders an animated 3D landmark skeleton, or builds a **stylized 3D humanoid made of editable mesh parts** animated from the detected body motion. Blender can then render a standalone MP4 and save the scene for editing.
+A lightweight, CPU-first motion-capture prototype written in Rust, with a Blender scene/camera companion. The Rust app processes video with MediaPipe Pose, optionally detects hands with MediaPipe Hand Landmarker, draws a pose overlay, renders an animated 3D landmark skeleton, or builds a **neutral-gray human silhouette made of editable mesh parts** animated from the detected motion. Blender can then render a standalone MP4 and save the scene for editing.
 
-This is an MVP—not a replacement for the full RGBMoCap application. `avatar3d` generates a stylized procedural body; it does not reconstruct the person's identity, clothing, realistic face, or original camera calibration, and it does not retarget onto arbitrary imported rigs. Finger shapes are approximated from sparse Pose landmarks, not captured as articulated fingers. For full body-mesh capture and calibrated camera tracking, use a compatible capture/export workflow such as the original [RGBMoCap project](https://github.com/toyxyz/toyxyz_RGBMoCap), then open its animated Blender/FBX output.
+This is an MVP—not a replacement for the full RGBMoCap application. `avatar3d` generates a neutral-gray procedural human; it does not reconstruct the person's identity, clothing, photorealistic face, or original camera calibration, and it does not retarget onto arbitrary imported rigs. When `models/hand_landmarker.task` is present, it uses detected 21-point hand landmarks; otherwise it falls back to the sparse Pose hand points. This is hand-shape tracking, not a guarantee of accurate articulated finger capture in every video. For full body-mesh capture and calibrated camera tracking, use a compatible capture/export workflow such as the original [RGBMoCap project](https://github.com/toyxyz/toyxyz_RGBMoCap), then open its animated Blender/FBX output.
 
 ## Quick start
 
 ```bash
 python3 -m pip install -r requirements-cpu.txt
-python3 tools/download_models.py  # no-op when the included model is present
+python3 tools/download_models.py  # downloads Pose + optional Hand Landmarker models
 cargo run -- check
 cargo run -- download-avatar
 cargo run -- process --input /path/to/video.mp4 --output output/result.mp4
@@ -26,7 +26,7 @@ cargo run -- avatar3d --input /path/to/video.mp4 --output output/avatar-3d.mp4
 cargo run -- avatar3d --input video.mp4 --output output/avatar-3d.mp4 --blender /path/to/blender --blend output/avatar-3d.blend
 ```
 
-The command extracts MediaPipe Pose landmarks, builds a stylized humanoid from separate animated 3D meshes, creates an editable Blender studio/camera scene, and renders an MP4. It also copies source audio when FFmpeg is available; use `--no-audio` to omit it. The generated `.blend` is saved beside the requested video by default. The model is a procedural approximation—not photorealistic reconstruction or a copy of the person in the input—and its hand details are approximate. Keep the person visible head-to-toe in a well-lit video for best tracking. See [`blender/README.md`](blender/README.md) for details.
+The command extracts MediaPipe Pose plus optional 21-point hand landmarks, builds a neutral-gray human silhouette from separate animated 3D meshes, creates an editable Blender studio/camera scene, and renders an MP4. It also copies source audio when FFmpeg is available; use `--no-audio` to omit it. The generated `.blend` is saved beside the requested video by default. The model is a procedural approximation—not photorealistic reconstruction or a copy of the person in the input—and its hand details are approximate. Keep the person visible head-to-toe in a well-lit video for best tracking. See [`blender/README.md`](blender/README.md) for details.
 
 ## Blender: editable scene + automatic camera
 

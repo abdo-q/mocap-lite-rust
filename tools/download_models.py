@@ -1,11 +1,18 @@
 from pathlib import Path
 from urllib.request import urlopen
 
-url='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task'
-out=Path('models/pose_landmarker_full.task'); out.parent.mkdir(parents=True,exist_ok=True)
-if out.exists() and out.stat().st_size > 1000000:
-    print('pose model already included; no download needed')
-elif not out.exists():
-    print('downloading pose model...')
-    with urlopen(url) as r: out.write_bytes(r.read())
-print(out, out.stat().st_size, 'bytes')
+MODELS = {
+    "pose_landmarker_full.task": "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
+    "hand_landmarker.task": "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+}
+
+for filename, url in MODELS.items():
+    out = Path("models") / filename
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists() and out.stat().st_size > 1_000_000:
+        print(filename, "already present; no download needed")
+    else:
+        print("downloading", filename, "...")
+        with urlopen(url) as response:
+            out.write_bytes(response.read())
+    print(out, out.stat().st_size, "bytes")

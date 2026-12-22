@@ -48,8 +48,9 @@ def main() -> int:
             stale.unlink()
         exporter = root / "scripts" / "export_pose_json.py"
         model = root / "models" / "pose_landmarker_full.task"
+        hand_model = root / "models" / "hand_landmarker.task"
         subprocess.run(
-            [sys.executable, str(exporter), "--input", str(source), "--output", str(motion), "--model", str(model)],
+            [sys.executable, str(exporter), "--input", str(source), "--output", str(motion), "--model", str(model), "--hand-model", str(hand_model)],
             cwd=root, check=True,
         )
         builder = root / "blender" / "build_animated_avatar.py"
