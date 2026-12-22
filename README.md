@@ -1,0 +1,25 @@
+# mocap-lite
+
+A lightweight, CPU-first motion-capture prototype written in Rust. It processes a video with MediaPipe Pose and draws motion landmarks over the source. It also downloads an open Khronos glTF sample avatar as the first retargeting asset.
+
+This is an MVP, not the full RGBMoCap application: the current release creates a pose-overlay MP4. Humanoid retargeting, 3D viewport, and GLB/BVH export are planned next.
+
+## Quick start
+
+```bash
+python3 -m pip install -r requirements-cpu.txt
+python3 tools/download_models.py
+cargo run -- check
+cargo run -- download-avatar
+cargo run -- process --input /path/to/video.mp4 --output output/result.mp4
+```
+
+Windows PowerShell uses the same Cargo commands after installing Rust, Python, and FFmpeg. The app does not require Blender or an NVIDIA GPU for the CPU MVP.
+
+## License and assets
+
+The code is MIT licensed. The sample avatar is downloaded from the Khronos glTF Sample Models repository; review its asset license before redistribution. The MediaPipe model is downloaded from Google's MediaPipe model registry and remains subject to its terms.
+
+## Claude
+
+See [CLAUDE.md](CLAUDE.md). Claude should run `cargo run -- check` first, preserve user files, and use CPU fallback when no CUDA GPU is available.

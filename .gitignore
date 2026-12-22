@@ -1,0 +1,9 @@
+/target/
+/models/
+/assets/*.glb
+/output/
+*.mp4
+*.mov
+*.avi
+__pycache__/
+.venv/

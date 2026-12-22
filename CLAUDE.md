@@ -1,0 +1,15 @@
+# Claude instructions for mocap-lite
+
+Read this file before changing or running the project.
+
+## Goal
+mocap-lite is a small CPU-first motion-capture prototype. It is not the full RGBMoCap application and must not claim Blender-quality retargeting.
+
+## Safe workflow
+1. Run `cargo run -- check`.
+2. Install the CPU dependencies with `python3 -m pip install -r requirements-cpu.txt`.
+3. Download the MediaPipe model with `python3 tools/download_models.py`.
+4. Download the open Khronos glTF sample with `cargo run -- download-avatar`.
+5. Process a user-provided video with `cargo run -- process --input video.mp4 --output output/result.mp4`.
+
+Never delete user videos, models, projects, or output files. Do not put secrets in source files. The avatar URL must remain an open sample asset and its license must be checked before redistribution.
