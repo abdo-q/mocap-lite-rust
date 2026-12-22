@@ -11,5 +11,6 @@ mocap-lite is a small CPU-first motion-capture prototype. It is not the full RGB
 3. Confirm `models/pose_landmarker_full.task` is present. The repository includes a copy so the workflow does not depend on storage.googleapis.com. If it is missing, run `python3 tools/download_models.py`.
 4. Download the open Khronos glTF sample with `cargo run -- download-avatar`.
 5. Process a user-provided video with `cargo run -- process --input video.mp4 --output output/result.mp4`.
+6. To create a standalone animated 3D skeleton video, run `cargo run -- render3d --input video.mp4 --output output/skeleton-3d.mp4`.
 
 Never delete user videos, models, projects, or output files. Do not put secrets in source files. The avatar URL must remain an open sample asset and its license must be checked before redistribution.

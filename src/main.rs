@@ -15,6 +15,7 @@ enum Commands {
     Check,
     DownloadAvatar { #[arg(short, long, default_value = "assets/CesiumMan.glb")] output: PathBuf },
     Process { #[arg(short, long)] input: PathBuf, #[arg(short, long, default_value = "output/pose-demo.mp4")] output: PathBuf },
+    Render3d { #[arg(short, long)] input: PathBuf, #[arg(short, long, default_value = "output/skeleton-3d.mp4")] output: PathBuf },
 }
 
 fn main() -> Result<()> {
@@ -23,6 +24,7 @@ fn main() -> Result<()> {
         Commands::Check => check(),
         Commands::DownloadAvatar { output } => download_avatar(&output),
         Commands::Process { input, output } => process(&input, &output),
+        Commands::Render3d { input, output } => render3d(&input, &output),
     }
 }
 
@@ -57,6 +59,18 @@ fn process(input: &Path, output: &Path) -> Result<()> {
         .arg(&script).arg("--input").arg(input).arg("--output").arg(output)
         .status().context("failed to start Python CPU backend")?;
     anyhow::ensure!(status.success(), "CPU pose backend failed");
+    println!("Created {}", output.display());
+    Ok(())
+}
+
+fn render3d(input: &Path, output: &Path) -> Result<()> {
+    anyhow::ensure!(input.exists(), "input video does not exist: {}", input.display());
+    if let Some(parent) = output.parent() { fs::create_dir_all(parent)?; }
+    let script = PathBuf::from("scripts/render_3d.py");
+    anyhow::ensure!(script.exists(), "run this command from the repository root");
+    let status = Command::new("python3").arg(&script).arg("--input").arg(input).arg("--output").arg(output)
+        .status().context("failed to start 3D CPU backend")?;
+    anyhow::ensure!(status.success(), "3D renderer failed");
     println!("Created {}", output.display());
     Ok(())
 }

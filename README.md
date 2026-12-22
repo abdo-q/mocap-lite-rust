@@ -2,7 +2,7 @@
 
 A lightweight, CPU-first motion-capture prototype written in Rust. It processes a video with MediaPipe Pose and draws motion landmarks over the source. It also downloads an open Khronos glTF sample avatar as the first retargeting asset.
 
-This is an MVP, not the full RGBMoCap application: the current release creates a pose-overlay MP4. Humanoid retargeting, 3D viewport, and GLB/BVH export are planned next.
+This is an MVP, not the full RGBMoCap application: it creates a pose-overlay MP4 and a CPU-rendered animated 3D skeleton MP4. Full humanoid mesh retargeting, an interactive 3D viewport, and GLB/BVH export are planned next.
 
 ## Quick start
 
@@ -12,6 +12,7 @@ python3 tools/download_models.py  # no-op when the included model is present
 cargo run -- check
 cargo run -- download-avatar
 cargo run -- process --input /path/to/video.mp4 --output output/result.mp4
+cargo run -- render3d --input /path/to/video.mp4 --output output/skeleton-3d.mp4
 ```
 
 Windows PowerShell uses the same Cargo commands after installing Rust, Python, and FFmpeg. The app does not require Blender or an NVIDIA GPU for the CPU MVP.
