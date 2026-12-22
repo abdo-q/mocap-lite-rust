@@ -61,3 +61,16 @@ The CPU Pose model is included in this private repository so Claude environments
 ## Claude
 
 See [CLAUDE.md](CLAUDE.md) and [blender/CLAUDE.md](blender/CLAUDE.md). Claude should run `cargo run -- check` first, preserve user files, and use CPU fallback when no CUDA GPU is available. Never upload private footage or model weights to a public repository.
+
+## Retarget `2MScaleModel.fbx`
+
+The repository also includes the supplied `assets/2MScaleModel.fbx` and an auto-rig/retarget path. It creates an editable armature with automatic weights, applies a uniform gray material, and drives the model from the exported MediaPipe Pose motion:
+
+```bash
+cargo run -- retarget-fbx \
+  --input examples/person-video.mp4 \
+  --model assets/2MScaleModel.fbx \
+  --output output/avatar-2mscale.blend
+```
+
+On Windows PowerShell, use the same command with Windows paths. Blender 3.6+ is required; pass `--blender C:\\Path\\to\\blender.exe` when Blender is not on `PATH`. The supplied FBX is an unrigged A-pose mesh, so this path creates the armature and automatic weights before retargeting. Automatic weighting should be checked visually in Blender for any mesh-specific gaps.

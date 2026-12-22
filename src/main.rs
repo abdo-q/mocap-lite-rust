@@ -54,6 +54,18 @@ enum Commands {
         #[arg(long, default_value_t = false)]
         no_audio: bool,
     },
+    RetargetFbx {
+        #[arg(short, long)]
+        input: PathBuf,
+        #[arg(short, long, default_value = "assets/2MScaleModel.fbx")]
+        model: PathBuf,
+        #[arg(short, long, default_value = "output/avatar-2mscale.blend")]
+        output: PathBuf,
+        #[arg(long)]
+        blender: Option<PathBuf>,
+        #[arg(long, default_value_t = 30)]
+        fps: u32,
+    },
 }
 
 fn main() -> Result<()> {
@@ -84,6 +96,13 @@ fn main() -> Result<()> {
             samples,
             no_audio,
         ),
+        Commands::RetargetFbx {
+            input,
+            model,
+            output,
+            blender,
+            fps,
+        } => retarget_fbx(&input, &model, &output, blender.as_deref(), fps),
     }
 }
 
@@ -169,6 +188,51 @@ fn render3d(input: &Path, output: &Path) -> Result<()> {
         .context("failed to start 3D CPU backend")?;
     anyhow::ensure!(status.success(), "3D renderer failed");
     println!("Created {}", output.display());
+    Ok(())
+}
+
+fn retarget_fbx(
+    input: &Path,
+    model: &Path,
+    output: &Path,
+    blender: Option<&Path>,
+    fps: u32,
+) -> Result<()> {
+    anyhow::ensure!(
+        input.exists(),
+        "input video does not exist: {}",
+        input.display()
+    );
+    anyhow::ensure!(
+        model.exists(),
+        "FBX model does not exist: {}",
+        model.display()
+    );
+    if let Some(parent) = output.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let script = PathBuf::from("tools/video_to_fbx.py");
+    anyhow::ensure!(script.exists(), "run this command from the repository root");
+    let python = if cfg!(windows) { "python" } else { "python3" };
+    let mut command = Command::new(python);
+    command
+        .arg(&script)
+        .arg("--input")
+        .arg(input)
+        .arg("--model")
+        .arg(model)
+        .arg("--output")
+        .arg(output)
+        .arg("--fps")
+        .arg(fps.to_string());
+    if let Some(blender) = blender {
+        command.arg("--blender").arg(blender);
+    }
+    let status = command
+        .status()
+        .context("failed to start FBX retarget pipeline")?;
+    anyhow::ensure!(status.success(), "FBX retarget pipeline failed");
+    println!("Created retargeted Blender scene {}", output.display());
     Ok(())
 }
 
