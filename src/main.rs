@@ -68,6 +68,14 @@ enum Commands {
         blender: Option<PathBuf>,
         #[arg(long, default_value_t = 30)]
         fps: u32,
+        #[arg(long)]
+        export_fbx: Option<PathBuf>,
+        #[arg(long)]
+        export_glb: Option<PathBuf>,
+        #[arg(long, default_value_t = false)]
+        transparent: bool,
+        #[arg(long, default_value_t = false)]
+        vertical: bool,
     },
 }
 
@@ -107,7 +115,21 @@ fn main() -> Result<()> {
             output,
             blender,
             fps,
-        } => retarget_fbx(&input, &model, &output, blender.as_deref(), fps),
+            export_fbx,
+            export_glb,
+            transparent,
+            vertical,
+        } => retarget_fbx(
+            &input,
+            &model,
+            &output,
+            blender.as_deref(),
+            fps,
+            export_fbx.as_deref(),
+            export_glb.as_deref(),
+            transparent,
+            vertical,
+        ),
     }
 }
 
@@ -202,6 +224,10 @@ fn retarget_fbx(
     output: &Path,
     blender: Option<&Path>,
     fps: u32,
+    export_fbx: Option<&Path>,
+    export_glb: Option<&Path>,
+    transparent: bool,
+    vertical: bool,
 ) -> Result<()> {
     anyhow::ensure!(
         input.exists(),
@@ -230,6 +256,18 @@ fn retarget_fbx(
         .arg(output)
         .arg("--fps")
         .arg(fps.to_string());
+    if let Some(path) = export_fbx {
+        command.arg("--export-fbx").arg(path);
+    }
+    if let Some(path) = export_glb {
+        command.arg("--export-glb").arg(path);
+    }
+    if transparent {
+        command.arg("--transparent");
+    }
+    if vertical {
+        command.arg("--vertical");
+    }
     if let Some(blender) = blender {
         command.arg("--blender").arg(blender);
     }

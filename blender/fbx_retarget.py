@@ -3,12 +3,22 @@
 blender -b --python fbx_retarget.py -- model.fbx motion.json out.blend
 Joint positions are tuned for 2MScaleModel.fbx (height 1.97 m, facing -Y).
 """
-import bpy, json, sys, math
+import bpy, json, sys, math, argparse
 from mathutils import Vector, Matrix
 
-ARGS = sys.argv[sys.argv.index("--") + 1:]
-FBX, MOTION, OUT = ARGS[:3]
-VIDEO = ARGS[3] if len(ARGS) > 3 else None
+argv = sys.argv[sys.argv.index("--") + 1:]
+parser = argparse.ArgumentParser()
+parser.add_argument("fbx")
+parser.add_argument("motion")
+parser.add_argument("blend")
+parser.add_argument("--video")
+parser.add_argument("--export-fbx")
+parser.add_argument("--export-glb")
+parser.add_argument("--transparent", action="store_true")
+parser.add_argument("--vertical", action="store_true")
+args = parser.parse_args(argv)
+FBX, MOTION, OUT = args.fbx, args.motion, args.blend
+VIDEO = args.video
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=FBX)
 scene = bpy.context.scene
@@ -170,7 +180,11 @@ for f, p in enumerate(frames, start=1):
     for name, _, _, par in BONES:
         rel = (D[par].inverted() @ D[name]) if par else D[name]
         q = rest[name].inverted() @ rel @ rest[name]
-        if name in prev: q.make_compatible(prev[name])
+        if name in prev:
+            q.make_compatible(prev[name])
+            # Conservative quaternion low-pass filtering reduces visible
+            # jitter, especially while the actor turns.
+            q = prev[name].slerp(q, 0.65)
         prev[name] = q
         pb = arm.pose.bones[name]
         pb.rotation_quaternion = q
@@ -201,14 +215,38 @@ co.location = (cx, -dist, 1.35)
 co.rotation_euler = (Vector((cx, 0, 1.15)) - co.location).to_track_quat("-Z", "Y").to_euler()
 r = scene.render
 r.engine = "BLENDER_EEVEE_NEXT" if bpy.app.version >= (4, 2, 0) else "BLENDER_EEVEE"
-r.resolution_x, r.resolution_y = 640, 360
+r.resolution_x, r.resolution_y = (1080, 1920) if args.vertical else (640, 360)
 try: scene.eevee.taa_render_samples = 4
 except Exception: pass
-r.image_settings.file_format = "FFMPEG"
-r.ffmpeg.format, r.ffmpeg.codec = "MPEG4", "H264"
+scene.render.film_transparent = bool(args.transparent)
+scene.render.image_settings.color_mode = "RGBA" if args.transparent else "RGB"
+if args.transparent:
+    r.image_settings.file_format = "FFMPEG"
+    r.ffmpeg.format, r.ffmpeg.codec = "WEBM", "VP9"
+else:
+    r.image_settings.file_format = "FFMPEG"
+    r.ffmpeg.format, r.ffmpeg.codec = "MPEG4", "H264"
 scene["mocap_lite_avatar"] = "2MScaleModel FBX auto-rigged and retargeted from MediaPipe Pose"
 scene["mocap_lite_source_fbx"] = FBX
+scene["mocap_lite_transparent"] = bool(args.transparent)
+scene["mocap_lite_vertical_9_16"] = bool(args.vertical)
+scene.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
+if args.export_fbx or args.export_glb:
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in scene.objects:
+        if obj.type in {"ARMATURE", "MESH"}:
+            obj.select_set(True)
+    if args.export_fbx:
+        Path = __import__("pathlib").Path
+        Path(args.export_fbx).parent.mkdir(parents=True, exist_ok=True)
+        bpy.ops.export_scene.fbx(filepath=args.export_fbx, use_selection=True, add_leaf_bones=False, bake_anim=True)
+        print("RIG FBX:", args.export_fbx)
+    if args.export_glb:
+        Path = __import__("pathlib").Path
+        Path(args.export_glb).parent.mkdir(parents=True, exist_ok=True)
+        bpy.ops.export_scene.gltf(filepath=args.export_glb, export_format="GLB", use_selection=True, export_animations=True)
+        print("RIG GLB:", args.export_glb)
 if VIDEO:
     video_path = str(VIDEO)
     scene.render.filepath = video_path.rsplit(".", 1)[0]

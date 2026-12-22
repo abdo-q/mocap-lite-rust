@@ -8,7 +8,7 @@ This is an MVP—not a replacement for the full RGBMoCap application. `avatar3d`
 
 ```bash
 python3 -m pip install -r requirements-cpu.txt
-python3 tools/download_models.py  # downloads Pose + optional Hand Landmarker models
+python3 tools/download_models.py  # downloads Pose, Hand, and Face Landmarker models
 cargo run -- check
 cargo run -- download-avatar
 cargo run -- process --input /path/to/video.mp4 --output output/result.mp4
@@ -86,4 +86,22 @@ cargo run --release -- avatar3d --input video.mp4 --output output/avatar.mp4
 - `--model assets/2MScaleModel.fbx` uses the other bundled model.
 - `--model procedural` uses the earlier built-in figure.
 - Waist-up footage is detected automatically: legs stay still and the camera frames the upper body.
-- Fingers and facial expressions are not tracked by these models.
+- Fingers and facial expressions are not tracked by these avatar models.
+
+Optional delivery modes:
+
+```bash
+# Vertical 9:16 MP4 plus editable scene
+cargo run -- retarget-fbx --input examples/person-video.mp4 --vertical --output output/reels.blend
+
+# Transparent WebM with alpha (use this for compositing over another video)
+cargo run -- retarget-fbx --input examples/person-video.mp4 --transparent --output output/overlay.blend
+
+# Export the animated result for Unity / Unreal / other DCC tools
+cargo run -- retarget-fbx --input examples/person-video.mp4 --output output/avatar.blend \
+  --export-fbx output/avatar.fbx --export-glb output/avatar.glb
+```
+
+The transparent mode uses WebM/VP9 because ordinary H.264 MP4 does not carry an alpha channel. The exporter now optionally stores MediaPipe Face Landmarker BlendShapes (including mouth/jaw controls) and up to four detected body poses per frame in the motion JSON. Face expressions can only be applied when the target model has compatible facial blendshapes; full sign-language fingers require a hand/finger armature and weights. `2MScaleModel.fbx` is a body mesh without those controls, so the current Blender retarget renders the first detected person and does not yet build multiple animated avatars. The retargeter applies conservative quaternion low-pass smoothing to reduce rotation jitter, but MediaPipe Pose alone is not a cinema/game-grade calibrated tracker; difficult turns, occlusion, and fast motion still need a stronger tracker and cleanup/calibration pass.
+
+For an explicit multi-person capture file, pass `--num-poses 2` (up to 4) to `scripts/export_pose_json.py`; the resulting `poses_world` and `poses_2d` arrays preserve each detected person. The existing `retarget-fbx` command intentionally uses the first pose until a multi-avatar Blender scene builder is added.

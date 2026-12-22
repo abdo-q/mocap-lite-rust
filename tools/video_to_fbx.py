@@ -9,7 +9,11 @@ def main() -> int:
     p.add_argument("--input", required=True)
     p.add_argument("--model", default="assets/2MScaleModel.fbx")
     p.add_argument("--output", default="output/avatar-2mscale.blend")
-    p.add_argument("--video", help="Rendered MP4 path; defaults beside the blend")
+    p.add_argument("--video", help="Rendered video path; defaults beside the blend (.webm with alpha)")
+    p.add_argument("--export-fbx")
+    p.add_argument("--export-glb")
+    p.add_argument("--transparent", action="store_true", help="Render WebM with transparent alpha")
+    p.add_argument("--vertical", action="store_true", help="Render 1080x1920 (9:16)")
     p.add_argument("--blender")
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--keep-motion", action="store_true")
@@ -24,13 +28,19 @@ def main() -> int:
     blender = shutil.which(blender_value) or (str(Path(blender_value).resolve()) if Path(blender_value).is_file() else None)
     if not blender: p.error("Blender 3.6+ was not found")
     blend.parent.mkdir(parents=True, exist_ok=True)
-    video = Path(args.video).expanduser().resolve() if args.video else blend.with_suffix(".mp4")
+    default_video = blend.with_suffix(".webm" if args.transparent else ".mp4")
+    video = Path(args.video).expanduser().resolve() if args.video else default_video
     motion = blend.with_suffix(".motion.json")
     exporter = root / "scripts" / "export_pose_json.py"
     exporter_cmd = [sys.executable, str(exporter), "--input", str(source), "--output", str(motion), "--model", str(root / "models/pose_landmarker_full.task"), "--hand-model", str(root / "models/hand_landmarker.task")]
     subprocess.run(exporter_cmd, cwd=root, check=True)
     try:
-        subprocess.run([blender, "-b", "--python", str(root / "blender/fbx_retarget.py"), "--", str(model), str(motion), str(blend), str(video)], cwd=root, check=True)
+        blender_args = [blender, "-b", "--python", str(root / "blender/fbx_retarget.py"), "--", str(model), str(motion), str(blend), "--video", str(video)]
+        if args.export_fbx: blender_args += ["--export-fbx", str(Path(args.export_fbx).expanduser().resolve())]
+        if args.export_glb: blender_args += ["--export-glb", str(Path(args.export_glb).expanduser().resolve())]
+        if args.transparent: blender_args += ["--transparent"]
+        if args.vertical: blender_args += ["--vertical"]
+        subprocess.run(blender_args, cwd=root, check=True)
         print(f"Editable retargeted Blender scene: {blend}")
         print(f"Rendered retargeted video: {video}")
         return 0
