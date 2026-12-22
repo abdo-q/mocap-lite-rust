@@ -1,0 +1,6 @@
+[application]
+config/name="mocap-lite-avatar"
+run/main_scene="res://avatar_demo.tscn"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

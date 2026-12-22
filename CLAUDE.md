@@ -12,5 +12,6 @@ mocap-lite is a small CPU-first motion-capture prototype. It is not the full RGB
 4. Download the open Khronos glTF sample with `cargo run -- download-avatar`.
 5. Process a user-provided video with `cargo run -- process --input video.mp4 --output output/result.mp4`.
 6. To create a standalone animated 3D skeleton video, run `cargo run -- render3d --input video.mp4 --output output/skeleton-3d.mp4`.
+7. To verify the actual GLB avatar renders, use Godot with Xvfb: `xvfb-run -a -s '-screen 0 1152x648x24' godot --path godot --write-movie output/avatar-demo.avi --quit-after 120`.
 
 Never delete user videos, models, projects, or output files. Do not put secrets in source files. The avatar URL must remain an open sample asset and its license must be checked before redistribution.

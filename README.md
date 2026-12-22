@@ -15,6 +15,14 @@ cargo run -- process --input /path/to/video.mp4 --output output/result.mp4
 cargo run -- render3d --input /path/to/video.mp4 --output output/skeleton-3d.mp4
 ```
 
+The repository also includes a Godot viewer for the actual CesiumMan 3D mesh. On a Linux server with Xvfb, render a short model demo with:
+
+```bash
+xvfb-run -a -s '-screen 0 1152x648x24' godot --path godot --write-movie output/avatar-demo.avi --quit-after 120
+```
+
+This displays the actual GLB mesh with its bundled animation. Video-to-mesh retargeting is the next integration step; `render3d` currently renders the tracked skeleton separately.
+
 Windows PowerShell uses the same Cargo commands after installing Rust, Python, and FFmpeg. The app does not require Blender or an NVIDIA GPU for the CPU MVP.
 
 ## License and assets
