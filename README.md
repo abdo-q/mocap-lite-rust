@@ -8,7 +8,7 @@ This is an MVP, not the full RGBMoCap application: the current release creates a
 
 ```bash
 python3 -m pip install -r requirements-cpu.txt
-python3 tools/download_models.py
+python3 tools/download_models.py  # no-op when the included model is present
 cargo run -- check
 cargo run -- download-avatar
 cargo run -- process --input /path/to/video.mp4 --output output/result.mp4
@@ -19,6 +19,8 @@ Windows PowerShell uses the same Cargo commands after installing Rust, Python, a
 ## License and assets
 
 The code is MIT licensed. The sample avatar is downloaded from the Khronos glTF Sample Models repository; review its asset license before redistribution. The MediaPipe model is downloaded from Google's MediaPipe model registry and remains subject to its terms.
+
+The CPU Pose model is included in this private repository so Claude environments that block `storage.googleapis.com` can run without an external model download. Do not redistribute it outside the terms that apply to the MediaPipe model.
 
 ## Claude
 
