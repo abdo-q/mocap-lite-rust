@@ -120,7 +120,7 @@ def load_frames(path, target_fps):
         root_x = max(-1.2, min(1.2, (hip_x - 0.5) * 1.9))
         foot_z = min(world[i].z for i in (27, 28, 29, 30, 31, 32))
         root = Vector((root_x, 0.0, -foot_z))
-        result.append(([p + root for p in world], row.get("index", len(result))))
+        result.append(([p + root for p in world], row.get("index", len(result)), image, row.get("hands", [])))
     source_fps = float(data.get("fps", 30.0) or 30.0)
     target_fps = max(1, int(target_fps))
     target_count = max(1, round(len(result) * target_fps / source_fps))
